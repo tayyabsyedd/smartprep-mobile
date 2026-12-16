@@ -13,6 +13,7 @@ import {
   AppState,
   AppStateStatus,
   BackHandler,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -221,7 +222,7 @@ export default function TestRunnerScreen({ route, navigation }: Props) {
           .map((q) => ({
             question_id: q.question_id,
             selected: answers[q.question_id] ?? [],
-            ...(q.qtype === 'text_input'
+            ...(q.qtype === 'text_input' || q.qtype === 'prompt'
               ? { text_answer: textAnswers[q.question_id] ?? '' }
               : {}),
             time_spent_seconds: Math.round(
@@ -450,7 +451,7 @@ export default function TestRunnerScreen({ route, navigation }: Props) {
 
   const isAnswered = useCallback(
     (q: AttemptQuestion): boolean =>
-      q.qtype === 'text_input'
+      q.qtype === 'text_input' || q.qtype === 'prompt'
         ? (textAnswers[q.question_id] ?? '').trim().length > 0
         : (answers[q.question_id] ?? []).length > 0,
     [answers, textAnswers],
@@ -560,18 +561,43 @@ export default function TestRunnerScreen({ route, navigation }: Props) {
             <Text style={styles.multiHint}>Select all that apply</Text>
           ) : null}
         </View>
+        {current.instructions ? (
+          <Text style={styles.instructionsText}>{current.instructions}</Text>
+        ) : null}
         <Text style={styles.questionText}>{current.question_text}</Text>
+        {current.image_url ? (
+          <Image
+            source={{ uri: current.image_url }}
+            style={styles.questionImage}
+            resizeMode="contain"
+          />
+        ) : null}
+        {current.qtype === 'text_input' && current.word_limit ? (
+          <Text style={styles.multiHint}>
+            Write NO MORE THAN {current.word_limit} WORD
+            {current.word_limit === 1 ? '' : 'S'}.
+          </Text>
+        ) : null}
 
-        {current.qtype === 'text_input' ? (
+        {current.qtype === 'text_input' || current.qtype === 'prompt' ? (
           <TextInput
-            style={styles.textAnswerInput}
+            style={[
+              styles.textAnswerInput,
+              current.qtype === 'prompt' ? styles.promptAnswerInput : null,
+            ]}
             value={textAnswers[current.question_id] ?? ''}
             onChangeText={handleTextChange}
-            placeholder="Type your answer"
+            placeholder={
+              current.qtype === 'prompt'
+                ? 'Write your answer here'
+                : 'Type your answer'
+            }
             placeholderTextColor={colors.text}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="done"
+            autoCapitalize={current.qtype === 'prompt' ? 'sentences' : 'none'}
+            autoCorrect={current.qtype === 'prompt'}
+            multiline={current.qtype === 'prompt'}
+            textAlignVertical={current.qtype === 'prompt' ? 'top' : 'center'}
+            returnKeyType={current.qtype === 'prompt' ? 'default' : 'done'}
           />
         ) : (
           current.options.map((option, index) => {
@@ -802,6 +828,23 @@ const styles = StyleSheet.create({
     color: '#49454F',
     marginLeft: 8,
     fontStyle: 'italic',
+  },
+  instructionsText: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontStyle: 'italic',
+    color: '#49454F',
+    marginBottom: 10,
+  },
+  questionImage: {
+    width: '100%',
+    height: 260,
+    borderRadius: 12,
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  promptAnswerInput: {
+    minHeight: 180,
   },
   questionText: {
     fontSize: 17,

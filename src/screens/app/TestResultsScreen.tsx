@@ -155,7 +155,7 @@ function QuestionReviewCard({
         </View>
       </View>
 
-      {question.qtype === 'text_input' ? (
+      {question.qtype === 'text_input' || question.qtype === 'prompt' ? (
         <View>
           <View
             style={[
@@ -172,10 +172,14 @@ function QuestionReviewCard({
                 question.is_correct ? styles.tagCorrect : styles.tagWrong,
               ]}
             >
-              {question.is_correct ? '✓ Correct' : '✗ Incorrect'}
+              {question.qtype === 'prompt'
+                ? 'Model answer below'
+                : question.is_correct
+                  ? '✓ Correct'
+                  : '✗ Incorrect'}
             </Text>
           </View>
-          {!question.is_correct ? (
+          {question.qtype === 'text_input' && !question.is_correct ? (
             <View style={[styles.optionRow, styles.optionCorrect]}>
               <Text style={styles.optionText}>
                 Correct answer: {question.correct_labels.filter(Boolean).join(' / ')}

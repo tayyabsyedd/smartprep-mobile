@@ -228,14 +228,24 @@ export interface DocumentsIndexResponse {
 }
 
 /** POST /api/tests/{id}/start — sanitized questions (no answers/explanations). */
-export type QuestionType = 'mcq' | 'true_false' | 'multi_select' | 'text_input';
+export type QuestionType =
+  | 'mcq'
+  | 'true_false'
+  | 'matching'
+  | 'multi_select'
+  | 'text_input'
+  | 'prompt';
 
 export interface AttemptQuestion {
   question_id: number;
   qtype: QuestionType;
   question_text: string;
+  instructions?: string | null;
+  passage_text?: string | null;
+  image_url?: string | null;
   options: string[];
   marks: number;
+  word_limit?: number | null;
 }
 
 export interface StartAttemptResponse {
@@ -245,6 +255,7 @@ export interface StartAttemptResponse {
   /** Total seconds for the attempt; null = untimed. */
   duration_seconds: number | null;
   resumed: boolean;
+  audio_url?: string | null;
   questions: AttemptQuestion[];
 }
 
