@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
-  ScrollView,
   SectionList,
   SectionListRenderItem,
   StyleSheet,
@@ -40,8 +39,6 @@ interface NotesSection {
   data: DocumentsIndexDocument[];
 }
 
-const ALL_SUBJECTS = '__all__';
-
 /**
  * Study notes browser (BRD guest browsing): the documents index is public,
  * so guests see everything. Enrolled-only documents render with a lock
@@ -54,7 +51,6 @@ export default function NotesScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedSubject, setSelectedSubject] = useState<string>(ALL_SUBJECTS);
   // Document awaiting unlock via the roll-ID modal (null = modal closed).
   const [unlockDoc, setUnlockDoc] =
     useState<DocumentsIndexDocument | null>(null);
@@ -81,30 +77,24 @@ export default function NotesScreen({ navigation }: Props) {
     fetchDocuments();
   }, [fetchDocuments]);
 
+  // IELTS-only app: no subject filter; sections are module + chapter.
   const sections: NotesSection[] = useMemo(() => {
-    const visible =
-      selectedSubject === ALL_SUBJECTS
-        ? subjects
-        : subjects.filter((s) => String(s.id) === selectedSubject);
     const list: NotesSection[] = [];
-    for (const subject of visible) {
+    for (const subject of subjects) {
       for (const mod of subject.modules) {
         for (const ch of mod.chapters) {
           if (ch.documents.length === 0) continue;
           const chapterName = ch.chapter || 'General';
           list.push({
             key: `docs-${subject.id}-${mod.id}-${chapterName}`,
-            title:
-              selectedSubject === ALL_SUBJECTS
-                ? `${subject.name} · ${mod.name} · ${chapterName}`
-                : `${mod.name} · ${chapterName}`,
+            title: `${mod.name} · ${chapterName}`,
             data: ch.documents,
           });
         }
       }
     }
     return list;
-  }, [subjects, selectedSubject]);
+  }, [subjects]);
 
   const openDocument = (doc: DocumentsIndexDocument) => {
     navigation.navigate('DocumentViewer', {
@@ -170,38 +160,10 @@ export default function NotesScreen({ navigation }: Props) {
     </View>
   );
 
-  const renderSubjectChips = () => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chipsRow}
-    >
-      <SubjectChip
-        label="All"
-        active={selectedSubject === ALL_SUBJECTS}
-        onPress={() => setSelectedSubject(ALL_SUBJECTS)}
-      />
-      {subjects.map((s) => {
-        const id = String(s.id);
-        return (
-          <SubjectChip
-            key={id}
-            label={s.name}
-            active={selectedSubject === id}
-            onPress={() => setSelectedSubject(id)}
-          />
-        );
-      })}
-    </ScrollView>
-  );
-
   if (loading) {
     return (
       <View style={styles.root}>
-        <View style={styles.skeletonChipRow}>
-          <View style={styles.skeletonChip} />
-          <View style={styles.skeletonChip} />
-        </View>
+        <View style={{ height: 16 }} />
         {[0, 1, 2].map((i) => (
           <View key={i} style={styles.skeletonCard}>
             <View style={styles.skeletonLine} />
@@ -227,7 +189,6 @@ export default function NotesScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      {renderSubjectChips()}
       {error ? (
         <View style={styles.inlineError}>
           <FormBanner kind="error" message={error} />
@@ -261,50 +222,28 @@ export default function NotesScreen({ navigation }: Props) {
   );
 }
 
-function SubjectChip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, active && styles.chipActive]}
-      onPress={onPress}
-      activeOpacity={0.8}
-    >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#FEF7FF',
+    backgroundColor: colors.surface,
   },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#FEF7FF',
+    backgroundColor: colors.surface,
   },
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#1D1B20',
+    color: colors.ink,
     marginBottom: 12,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
-    color: '#49454F',
+    color: colors.text,
     textAlign: 'center',
   },
   retryButton: {
@@ -315,29 +254,6 @@ const styles = StyleSheet.create({
   loader: {
     marginTop: 24,
   },
-  chipsRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  chip: {
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#F3EDF7',
-    marginRight: 8,
-  },
-  chipActive: {
-    backgroundColor: colors.primary,
-  },
-  chipText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#49454F',
-  },
-  chipTextActive: {
-    color: '#FFFFFF',
-  },
   inlineError: {
     paddingHorizontal: 16,
   },
@@ -347,12 +263,12 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     paddingVertical: 12,
-    backgroundColor: '#FEF7FF',
+    backgroundColor: colors.surface,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1D1B20',
+    color: colors.ink,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -369,7 +285,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1D1B20',
+    color: colors.ink,
     flex: 1,
   },
   badgeRow: {
@@ -385,7 +301,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F5E9',
   },
   badgeLocked: {
-    backgroundColor: '#F3EDF7',
+    backgroundColor: '#FDEBC8',
   },
   badgeText: {
     fontSize: 12,
@@ -395,18 +311,7 @@ const styles = StyleSheet.create({
     color: '#1B5E20',
   },
   badgeTextLocked: {
-    color: '#49454F',
-  },
-  skeletonChipRow: {
-    flexDirection: 'row',
-    padding: 16,
-  },
-  skeletonChip: {
-    width: 80,
-    height: 36,
-    borderRadius: 20,
-    backgroundColor: '#E7E0EC',
-    marginRight: 8,
+    color: colors.text,
   },
   skeletonCard: {
     backgroundColor: '#FFFFFF',
@@ -418,7 +323,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#E7E0EC',
+    backgroundColor: '#EFE6D8',
     marginBottom: 8,
   },
   skeletonLineShort: {

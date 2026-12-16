@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Alert,
   RefreshControl,
-  ScrollView,
   SectionList,
   SectionListRenderItem,
   StyleSheet,
@@ -46,15 +45,12 @@ interface TestSection {
   data: CatalogTest[];
 }
 
-const ALL_SUBJECTS = '__all__';
-
 export default function TestsScreen({ navigation }: Props) {
   const { user, isGuest, logout } = useAuth();
   const [subjects, setSubjects] = useState<CatalogSubject[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedSubject, setSelectedSubject] = useState<string>(ALL_SUBJECTS);
   const [checkingId, setCheckingId] = useState<number | null>(null);
   const [paywall, setPaywall] = useState<{
     test: CatalogTest;
@@ -82,28 +78,23 @@ export default function TestsScreen({ navigation }: Props) {
     fetchCatalog();
   }, [fetchCatalog]);
 
+  // IELTS-only app: the four IELTS modules are the categories. Empty
+  // modules still render (with a "No tests yet" footer) so students see
+  // the full Listening / Reading / Writing / Speaking structure.
   const sections: TestSection[] = useMemo(() => {
-    const visible =
-      selectedSubject === ALL_SUBJECTS
-        ? subjects
-        : subjects.filter((s) => String(s.id) === selectedSubject);
     const list: TestSection[] = [];
-    for (const subject of visible) {
+    for (const subject of subjects) {
       for (const module of subject.modules) {
-        if (module.tests.length === 0) continue;
         list.push({
           key: `module-${module.id}`,
-          title:
-            selectedSubject === ALL_SUBJECTS
-              ? `${subject.name} · ${module.name}`
-              : module.name,
+          title: module.name,
           module,
           data: module.tests,
         });
       }
     }
     return list;
-  }, [subjects, selectedSubject]);
+  }, [subjects]);
 
   const handleTestPress = async (test: CatalogTest, module: CatalogModule) => {
     // Unregistered visitors can browse but not start: prompt signup.
@@ -216,38 +207,10 @@ export default function TestsScreen({ navigation }: Props) {
     </View>
   );
 
-  const renderSubjectChips = () => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.chipsRow}
-    >
-      <SubjectChip
-        label="All"
-        active={selectedSubject === ALL_SUBJECTS}
-        onPress={() => setSelectedSubject(ALL_SUBJECTS)}
-      />
-      {subjects.map((s) => {
-        const id = String(s.id);
-        return (
-          <SubjectChip
-            key={id}
-            label={s.name}
-            active={selectedSubject === id}
-            onPress={() => setSelectedSubject(id)}
-          />
-        );
-      })}
-    </ScrollView>
-  );
-
   if (loading) {
     return (
       <View style={styles.root}>
-        <View style={styles.skeletonChipRow}>
-          <View style={styles.skeletonChip} />
-          <View style={styles.skeletonChip} />
-        </View>
+        <View style={{ height: 16 }} />
         {[0, 1, 2].map((i) => (
           <View key={i} style={styles.skeletonCard}>
             <View style={styles.skeletonLine} />
@@ -277,7 +240,6 @@ export default function TestsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.root}>
-      {renderSubjectChips()}
       {error ? (
         <View style={styles.inlineError}>
           <FormBanner kind="error" message={error} />
@@ -288,6 +250,13 @@ export default function TestsScreen({ navigation }: Props) {
         keyExtractor={(item) => `test-${item.id}`}
         renderItem={renderTestCard}
         renderSectionHeader={renderSectionHeader}
+        renderSectionFooter={({ section }) =>
+          section.data.length === 0 ? (
+            <View style={styles.emptyModule}>
+              <Text style={styles.emptyModuleText}>No tests yet</Text>
+            </View>
+          ) : null
+        }
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -314,50 +283,28 @@ export default function TestsScreen({ navigation }: Props) {
   );
 }
 
-function SubjectChip({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      style={[styles.chip, active && styles.chipActive]}
-      onPress={onPress}
-      activeOpacity={0.8}
-    >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#FEF7FF',
+    backgroundColor: colors.surface,
   },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#FEF7FF',
+    backgroundColor: colors.surface,
   },
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#1D1B20',
+    color: colors.ink,
     marginBottom: 12,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
-    color: '#49454F',
+    color: colors.text,
     textAlign: 'center',
   },
   retryButton: {
@@ -367,29 +314,6 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginTop: 24,
-  },
-  chipsRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  chip: {
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#F3EDF7',
-    marginRight: 8,
-  },
-  chipActive: {
-    backgroundColor: colors.primary,
-  },
-  chipText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#49454F',
-  },
-  chipTextActive: {
-    color: colors.onPrimary,
   },
   inlineError: {
     paddingHorizontal: 16,
@@ -403,25 +327,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
-    backgroundColor: '#FEF7FF',
+    backgroundColor: colors.surface,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1D1B20',
+    color: colors.ink,
     flex: 1,
   },
   quotaPill: {
     borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: '#E8DEF8',
+    backgroundColor: '#FDEBC8',
     marginLeft: 8,
   },
   quotaText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#4A4458',
+    color: colors.ink,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -438,7 +362,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1D1B20',
+    color: colors.ink,
     flex: 1,
     marginRight: 8,
   },
@@ -448,7 +372,7 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     fontSize: 13,
-    color: '#49454F',
+    color: colors.text,
     marginBottom: 10,
   },
   badgeRow: {
@@ -464,7 +388,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F5E9',
   },
   badgePaid: {
-    backgroundColor: '#E8E0F4',
+    backgroundColor: '#FDEBC8',
   },
   badgeText: {
     fontSize: 12,
@@ -474,24 +398,23 @@ const styles = StyleSheet.create({
     color: '#1B5E20',
   },
   badgeTextPaid: {
-    color: '#4F378B',
+    color: colors.primaryDark,
   },
   price: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1D1B20',
+    color: colors.ink,
     marginLeft: 10,
   },
-  skeletonChipRow: {
-    flexDirection: 'row',
+  emptyModule: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
     padding: 16,
+    marginBottom: 12,
   },
-  skeletonChip: {
-    width: 80,
-    height: 36,
-    borderRadius: 20,
-    backgroundColor: '#E7E0EC',
-    marginRight: 8,
+  emptyModuleText: {
+    fontSize: 14,
+    color: colors.text,
   },
   skeletonCard: {
     backgroundColor: '#FFFFFF',
@@ -503,7 +426,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#E7E0EC',
+    backgroundColor: '#EFE6D8',
     marginBottom: 8,
   },
   skeletonLineShort: {

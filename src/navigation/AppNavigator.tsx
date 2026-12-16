@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React from 'react';
@@ -33,10 +34,20 @@ const Stack = createNativeStackNavigator<AppStackParamList>();
 function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         tabBarActiveTintColor: colors.primaryDark,
         tabBarInactiveTintColor: colors.text,
-      }}
+        tabBarIcon: ({ focused, color, size }) => {
+          const icons = {
+            Tests: focused ? 'clipboard' : 'clipboard-outline',
+            Notes: focused ? 'document-text' : 'document-text-outline',
+            Profile: focused ? 'person' : 'person-outline',
+          } as const;
+          return (
+            <Ionicons name={icons[route.name]} size={size} color={color} />
+          );
+        },
+      })}
     >
       <Tab.Screen name="Tests" component={TestsScreen} />
       <Tab.Screen name="Notes" component={NotesScreen} />
