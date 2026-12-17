@@ -120,7 +120,8 @@ export default function TestsScreen({ navigation }: Props) {
     if (checkingId !== null) return;
     setCheckingId(test.id);
     try {
-      // 200: accessible (free, entitled, or quota left). 403: paywall below.
+      // 200: accessible (free, entitled, retake, or allowance left).
+      // 403 quota_exceeded: pay/enroll paywall below.
       await api.get(`/tests/${test.id}`);
       navigation.navigate('TestRunner', { testId: test.id, title: test.title });
     } catch (e) {
@@ -201,7 +202,8 @@ export default function TestsScreen({ navigation }: Props) {
       <Text style={styles.sectionTitle}>{section.title}</Text>
       <View style={styles.quotaPill}>
         <Text style={styles.quotaText}>
-          {section.module.remaining_quota} free left
+          {section.module.remaining_quota} free test
+          {section.module.remaining_quota === 1 ? '' : 's'} left
         </Text>
       </View>
     </View>

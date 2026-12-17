@@ -208,11 +208,13 @@ export function PaywallModal({
           <ScrollView showsVerticalScrollIndicator={false}>
             {view === 'menu' && (
               <>
-                <Text style={styles.title}>Free attempts used up</Text>
+                <Text style={styles.title}>Free tests used up</Text>
                 <Text style={styles.body}>
-                  You have used your {allowance} free attempt
-                  {allowance === 1 ? '' : 's'} for {moduleName}. Unlock &ldquo;
-                  {test.title}&rdquo; to keep practicing.
+                  You have used your {allowance} free test
+                  {allowance === 1 ? '' : 's'} for {moduleName}. Pay to unlock
+                  &ldquo;{test.title}&rdquo;, or enroll with your Roll ID to
+                  get 5 free tests in every module. Tests you already
+                  attempted can be retaken free, any time.
                 </Text>
 
                 {!test.is_free && test.price != null ? (
